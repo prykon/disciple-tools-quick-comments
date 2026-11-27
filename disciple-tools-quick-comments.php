@@ -127,8 +127,8 @@ class Disciple_Tools_Quick_Comments {
                     }
 
                     $("ul").find("[data-open='create-quick-comment-modal']").after(`
-                        <li class="quick-comment-menu" data-quick-comment-id="` + last_comment_id + `">
-                               <a data-type="quick-comment" id="newest-quick-comment">` + commentContent + `</a>
+                        <li class="quick-comment-menu" data-quick-comment-id="` + parseInt( last_comment_id, 10 ) + `">
+                               <a data-type="quick-comment" id="newest-quick-comment">` + dtqcDisplayHtml( commentContent ) + `</a>
                            </li>` );
                 } )
             } );
@@ -247,6 +247,17 @@ class Disciple_Tools_Quick_Comments {
         </div>
         </div>
         <script>
+            // Decode character references, then escape, so content is inserted as text.
+            function dtqcEscapeHtml( s ) {
+                return String( s === null || s === undefined ? '' : s ).replace( /[&<>"']/g, function ( c ) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ c ];
+                } );
+            }
+            function dtqcDisplayHtml( s ) {
+                var t = document.createElement( 'textarea' );
+                t.innerHTML = String( s === null || s === undefined ? '' : s ).replace( /</g, '&lt;' );
+                return dtqcEscapeHtml( t.value );
+            }
             function unquicken_comment( commentId ) {
                 jQuery( function( $ ) {
                     $.ajax( {
@@ -293,13 +304,13 @@ class Disciple_Tools_Quick_Comments {
                            $('#manage-quick-comments-modal-body').append(`
                             <tr>
                                 <td>
-                                    ` + key[k][2] + `
+                                    ` + dtqcDisplayHtml( key[k][2] ) + `
                                 </td>
                                 <td>
-                                    ` + key[k][1] + `
+                                    ` + dtqcEscapeHtml( key[k][1] ) + `
                                 </td>
                                 <td style="text-align: right;">
-                                    <a href="javascript:unquicken_comment(` + key[k][0] + `);"><?php echo esc_html__( 'un-quicken', 'disciple-tools-quick-comments' ); ?></a>
+                                    <a href="javascript:unquicken_comment(` + parseInt( key[k][0], 10 ) + `);"><?php echo esc_html__( 'un-quicken', 'disciple-tools-quick-comments' ); ?></a>
                                 </td>
                             </tr>
                         ` );

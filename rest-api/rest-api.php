@@ -62,9 +62,17 @@ class Disciple_Tools_Quick_Comments_Endpoints
 
         foreach ( $dt_quick_comments[0] as $comment_id ) {
             $comment_data = get_comment( $comment_id, ARRAY_A );
+            if ( empty( $comment_data ) ) {
+                continue;
+            }
             $comment_post_id = $comment_data['comment_post_ID'];
             $comment_post_type = get_post_type( $comment_post_id );
             $comment_content = $comment_data['comment_content'];
+
+            // Only return comments whose post the user can view.
+            if ( ! class_exists( 'DT_Posts' ) || ! DT_Posts::can_view( $comment_post_type, (int) $comment_post_id ) ) {
+                continue;
+            }
 
             if ( $comment_post_type === $post_type ) {
                 array_push( $dt_quick_comments_filtered, [ $comment_id, $comment_post_type, $comment_content ] );
@@ -85,11 +93,24 @@ class Disciple_Tools_Quick_Comments_Endpoints
         $dt_quick_comments = get_user_meta( $current_user_id, 'dt_quick_comments', false );
         $dt_quick_comments_complete = [];
 
+        if ( empty( $dt_quick_comments ) || empty( $dt_quick_comments[0] ) ) {
+            return $dt_quick_comments_complete;
+        }
+
         foreach ( $dt_quick_comments[0] as $comment_id ) {
             $comment_data = get_comment( $comment_id, ARRAY_A );
+            if ( empty( $comment_data ) ) {
+                continue;
+            }
             $comment_post_id = $comment_data['comment_post_ID'];
             $comment_post_type = get_post_type( $comment_post_id );
             $comment_content = $comment_data['comment_content'];
+
+            // Drop comments whose post the user cannot view.
+            if ( ! class_exists( 'DT_Posts' ) || ! DT_Posts::can_view( $comment_post_type, (int) $comment_post_id ) ) {
+                continue;
+            }
+
             array_push( $dt_quick_comments_complete, [ $comment_id, $comment_post_type, $comment_content ] );
         }
 
@@ -128,6 +149,14 @@ class Disciple_Tools_Quick_Comments_Endpoints
         switch ( $comment_action ) {
             // Quicken the comment
             case 'quicken':
+
+                // Only quicken a comment whose post the user can view.
+                $comment_to_quicken = get_comment( $comment_id, ARRAY_A );
+                if ( empty( $comment_to_quicken )
+                    || ! class_exists( 'DT_Posts' )
+                    || ! DT_Posts::can_view( get_post_type( $comment_to_quicken['comment_post_ID'] ), (int) $comment_to_quicken['comment_post_ID'] ) ) {
+                    return new WP_Error( 'rest_forbidden', 'You do not have permission to quicken this comment.', [ 'status' => 403 ] );
+                }
 
                 // Check if the quick comment isn't already in saved
                 if ( is_array( $dt_current_comments ) ) {
